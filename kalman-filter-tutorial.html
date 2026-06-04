@@ -1,0 +1,1985 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>交互式卡尔曼滤波教材</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+<style>
+:root {
+  --bg: #f8f9fa;
+  --text: #2c3e50;
+  --primary: #3498db;
+  --primary-light: #ebf5fb;
+  --accent: #e74c3c;
+  --accent-light: #fdedec;
+  --success: #27ae60;
+  --card-bg: #ffffff;
+  --border: #dee2e6;
+  --code-bg: #282c34;
+  --code-text: #abb2bf;
+  --nav-bg: #2c3e50;
+  --shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.8;
+  font-size: 16px;
+}
+nav {
+  position: sticky; top: 0; z-index: 1000;
+  background: var(--nav-bg);
+  padding: 0;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+}
+nav .nav-inner {
+  max-width: 1100px; margin: 0 auto;
+  display: flex; align-items: center; flex-wrap: wrap;
+}
+nav .brand {
+  color: #fff; font-weight: 700; font-size: 1.1em;
+  padding: 12px 20px 12px 16px;
+  white-space: nowrap;
+}
+nav a {
+  color: rgba(255,255,255,0.8); text-decoration: none;
+  padding: 12px 14px; font-size: 0.88em;
+  transition: color .2s, background .2s;
+  white-space: nowrap;
+}
+nav a:hover, nav a.active {
+  color: #fff; background: rgba(255,255,255,0.1);
+}
+.container { max-width: 1000px; margin: 0 auto; padding: 20px 24px 80px; }
+section {
+  display: none;
+  animation: fadeIn .3s ease;
+}
+section.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+h1 { font-size: 2em; margin: 30px 0 12px; color: var(--nav-bg); }
+h2 { font-size: 1.5em; margin: 28px 0 12px; color: var(--nav-bg); border-bottom: 2px solid var(--primary); padding-bottom: 6px; }
+h3 { font-size: 1.2em; margin: 20px 0 8px; color: #34495e; }
+p { margin: 10px 0; }
+.card {
+  background: var(--card-bg);
+  border-radius: 10px;
+  padding: 24px;
+  margin: 20px 0;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+}
+.highlight-box {
+  background: var(--primary-light);
+  border-left: 4px solid var(--primary);
+  padding: 16px 20px;
+  margin: 16px 0;
+  border-radius: 0 8px 8px 0;
+}
+.warn-box {
+  background: #fef9e7;
+  border-left: 4px solid #f39c12;
+  padding: 16px 20px;
+  margin: 16px 0;
+  border-radius: 0 8px 8px 0;
+}
+.mode-toggle {
+  display: inline-flex;
+  background: #ecf0f1;
+  border-radius: 20px;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.mode-toggle button {
+  padding: 8px 20px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.9em;
+  transition: all .2s;
+  color: #666;
+}
+.mode-toggle button.active {
+  background: var(--primary);
+  color: #fff;
+  border-radius: 20px;
+}
+.intuitive-content, .math-content { display: none; }
+.intuitive-content.visible, .math-content.visible { display: block; }
+canvas {
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  margin: 10px auto;
+  max-width: 100%;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin: 12px 0;
+}
+.controls button {
+  padding: 8px 18px;
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9em;
+  transition: opacity .2s;
+}
+.controls button:hover { opacity: 0.85; }
+.controls button.secondary {
+  background: #fff;
+  color: var(--primary);
+}
+.slider-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.slider-group label {
+  font-size: 0.9em;
+  font-weight: 600;
+  min-width: 30px;
+}
+.slider-group input[type=range] { width: 140px; }
+.slider-group .val {
+  font-family: "Fira Code", "Consolas", monospace;
+  background: #ecf0f1;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.85em;
+  min-width: 55px;
+  text-align: center;
+}
+.info-panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 10px 0;
+}
+.info-item {
+  background: #ecf0f1;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-family: "Fira Code", "Consolas", monospace;
+  font-size: 0.88em;
+}
+.info-item span { font-weight: 700; color: var(--primary); }
+pre {
+  background: var(--code-bg);
+  color: var(--code-text);
+  padding: 20px;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-family: "Fira Code", "Consolas", "Courier New", monospace;
+  font-size: 0.88em;
+  line-height: 1.6;
+  margin: 14px 0;
+}
+pre .kw { color: #c678dd; }
+pre .fn { color: #61afef; }
+pre .cm { color: #5c6370; font-style: italic; }
+pre .str { color: #98c379; }
+pre .num { color: #d19a66; }
+pre .op { color: #56b6c2; }
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 8px 0;
+  font-size: 0.88em;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend-color {
+  width: 20px;
+  height: 4px;
+  border-radius: 2px;
+}
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.collapsible {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin: 12px 0;
+  overflow: hidden;
+}
+.collapsible summary {
+  padding: 12px 16px;
+  cursor: pointer;
+  background: #f5f6fa;
+  font-weight: 600;
+  user-select: none;
+}
+.collapsible summary:hover { background: #eef1f5; }
+.collapsible .detail-content { padding: 16px; }
+.eq-highlight {
+  background: #fffde7;
+  border: 1px solid #fff9c4;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin: 10px 0;
+  text-align: center;
+}
+@media (max-width: 900px) {
+  .container { padding: 12px 14px 60px; }
+  nav a { padding: 10px 8px; font-size: 0.78em; }
+  h1 { font-size: 1.6em; }
+  canvas { height: auto; }
+}
+</style>
+</head>
+<body>
+<nav>
+  <div class="nav-inner">
+    <div class="brand">卡尔曼滤波教材</div>
+    <a href="#" data-section="intro" class="active">引言</a>
+    <a href="#" data-section="gaussian">高斯融合</a>
+    <a href="#" data-section="static1d">一维静态</a>
+    <a href="#" data-section="dynamic1d">一维动态</a>
+    <a href="#" data-section="matrix">矩阵形式</a>
+    <a href="#" data-section="applications">实战应用</a>
+    <a href="#" data-section="ekf">EKF/UKF</a>
+    <a href="#" data-section="code">代码详解</a>
+  </div>
+</nav>
+<div class="container">
+
+<!-- ==================== 第1章：引言 ==================== -->
+<section id="sec-intro" class="active">
+<h1>第一章：为什么需要"滤波"？</h1>
+
+<div class="card">
+<h3>蒙眼猜位置</h3>
+<p>想象一下，你被蒙上眼睛站在一条走廊里。你知道自己大概在走廊的中间——但不确定具体位置。你可以做两件事：</p>
+<p><b>1. 预测：</b>根据你刚才走路的速度和方向，猜测自己现在在哪里。但走路时不可能完全匀速，所以这个猜测有误差。</p>
+<p><b>2. 测量：</b>你的朋友用尺子测了一下你到墙壁的距离，然后喊给你。但朋友的尺子精度不高，这个测量值也不完全准确。</p>
+<p>这两个信息源都不完美——但它们犯的错误往往是<b>不同的</b>。如果能聪明地把它们结合起来，你就能得到一个比任何单一来源都更准确的估计。</p>
+<p style="font-size:1.1em;font-weight:600;color:var(--primary);margin-top:14px;">这，就是卡尔曼滤波的核心思想。</p>
+</div>
+
+<div class="card">
+<h3>飞船惯性导航的困境</h3>
+<p>1960年代的阿波罗飞船面临一个严峻的问题：陀螺仪可以追踪飞船的运动，但随时间会<b>漂移</b>；星敏感器可以通过星星的位置来确定方向，但<b>更新频率很低</b>，且受噪声影响。</p>
+<p>鲁道夫·卡尔曼（Rudolf Kálmán）在1960年发表的论文提供了一个优雅的数学框架——卡尔曼滤波器——让阿波罗飞船能够将这些不完美的信息源融合起来，以惊人的精度导航到月球。</p>
+</div>
+
+<div class="highlight-box">
+<b>核心直觉：</b>卡尔曼滤波就是在"我认为应该是这样"（预测）和"我看到的是这样"（测量）之间，根据各自的<b>可信度</b>找到最优的折中。越不确定的来源，权重越低；越确定的来源，权重越高。
+</div>
+
+<p>接下来，我们将从最简单的概率概念开始，一步一步构建出完整的卡尔曼滤波器。每一步都有可以动手的交互演示——请放心，你不需要任何特殊的数学背景就能理解前几章的内容。</p>
+</section>
+
+<!-- ==================== 第2章：高斯融合 ==================== -->
+<section id="sec-gaussian">
+<h1>第二章：从平均到递推——高斯分布的奇妙乘法</h1>
+
+<div class="mode-toggle" id="toggle-ch2">
+  <button class="active" onclick="setMode('ch2','intuitive')">直观模式</button>
+  <button onclick="setMode('ch2','math')">数学模式</button>
+</div>
+
+<div id="ch2-intuitive" class="intuitive-content visible">
+<div class="card">
+<h3>两把不准的秤</h3>
+<p>假设你想知道自己的真实体重。你踩上秤A，显示 <b>70.5 kg</b>；踩上秤B，显示 <b>69.2 kg</b>。两把秤都不完全准确，但误差特征不同——秤A的误差波动较大（不太精确），秤B的误差波动较小（比较精确）。</p>
+<p>直觉告诉我们：应该<b>更信任精度高的秤B</b>，对吧？但也不能完全忽略秤A的信息。最好的做法是做一个<b>加权平均</b>——越精确的秤权重越大。</p>
+<p>神奇的是，如果两把秤的误差都服从<b>高斯（正态）分布</b>，那么这个加权平均的结果也是一个高斯分布，而且它的<b>方差比任何单一来源都小</b>！信息在融合后变得更"确定"了。</p>
+</div>
+
+<p>下面的交互演示中，你可以<b>拖动滑块</b>来改变两个高斯分布的均值和标准差，观察融合后的分布（绿色曲线）如何变化。注意绿色曲线总是比红色和蓝色曲线都<b>更窄</b>——融合总能减少不确定性！</p>
+</div>
+
+<div id="ch2-math" class="math-content">
+<div class="card">
+<h3>高斯分布乘法的数学推导</h3>
+<p>设两个独立的高斯分布为：</p>
+<div class="eq-highlight">$$p_1(x) = \mathcal{N}(\mu_1, \sigma_1^2), \quad p_2(x) = \mathcal{N}(\mu_2, \sigma_2^2)$$</div>
+<p>它们的乘积（归一化后）仍然是高斯分布 \(\mathcal{N}(\mu_f, \sigma_f^2)\)，其中：</p>
+<div class="eq-highlight">
+$$\mu_f = \frac{\sigma_2^2 \mu_1 + \sigma_1^2 \mu_2}{\sigma_1^2 + \sigma_2^2}, \quad \sigma_f^2 = \frac{\sigma_1^2 \sigma_2^2}{\sigma_1^2 + \sigma_2^2}$$
+</div>
+<p>定义<b>卡尔曼增益</b>：</p>
+<div class="eq-highlight">$$K = \frac{\sigma_1^2}{\sigma_1^2 + \sigma_2^2}$$</div>
+<p>则融合公式可以写成更简洁的"预测-更新"形式：</p>
+<div class="eq-highlight">
+$$\mu_f = \mu_1 + K(\mu_2 - \mu_1)$$
+$$\sigma_f^2 = (1 - K)\sigma_1^2$$
+</div>
+<p>当 \(K \to 1\)（即预测不确定性 \(\sigma_1^2\) 远大于测量不确定性 \(\sigma_2^2\)）时，融合结果接近测量值 \(\mu_2\)。反之，当 \(K \to 0\)，融合结果接近预测值 \(\mu_1\)。这就是卡尔曼增益的物理意义——它自动调节"相信预测"还是"相信测量"的比例。</p>
+</div>
+</div>
+
+<canvas id="canvas-gaussian" width="800" height="360"></canvas>
+<div class="legend">
+  <div class="legend-item"><div class="legend-color" style="background:#e74c3c;"></div>分布 A（预测/秤A）</div>
+  <div class="legend-item"><div class="legend-color" style="background:#3498db;"></div>分布 B（测量/秤B）</div>
+  <div class="legend-item"><div class="legend-color" style="background:#27ae60;"></div>融合结果</div>
+</div>
+<div class="controls">
+  <div class="slider-group">
+    <label>μ₁</label>
+    <input type="range" id="g-mu1" min="30" max="70" value="45" step="0.5">
+    <div class="val" id="g-mu1-val">45.0</div>
+  </div>
+  <div class="slider-group">
+    <label>σ₁</label>
+    <input type="range" id="g-sig1" min="2" max="15" value="8" step="0.5">
+    <div class="val" id="g-sig1-val">8.0</div>
+  </div>
+  <div class="slider-group">
+    <label>μ₂</label>
+    <input type="range" id="g-mu2" min="30" max="70" value="55" step="0.5">
+    <div class="val" id="g-mu2-val">55.0</div>
+  </div>
+  <div class="slider-group">
+    <label>σ₂</label>
+    <input type="range" id="g-sig2" min="2" max="15" value="5" step="0.5">
+    <div class="val" id="g-sig2-val">5.0</div>
+  </div>
+</div>
+<div class="info-panel" id="gaussian-info"></div>
+</section>
+
+<!-- ==================== 第3章：一维静态 ==================== -->
+<section id="sec-static1d">
+<h1>第三章：一维静态卡尔曼滤波——估计一个常数</h1>
+
+<div class="mode-toggle" id="toggle-ch3">
+  <button class="active" onclick="setMode('ch3','intuitive')">直观模式</button>
+  <button onclick="setMode('ch3','math')">数学模式</button>
+</div>
+
+<div id="ch3-intuitive" class="intuitive-content visible">
+<div class="card">
+<h3>房间里的温度计</h3>
+<p>假设你房间的<b>真实温度恒定不变</b>（比如 22°C），但你的温度计每次读数都有一点随机误差。如果只看一次，可能读到 23.5°C 或 20.8°C——哪个更接近真实值？很难说。</p>
+<p>但如果你<b>反复测量</b>，并且每次都聪明地更新你的估计——一开始不太确定，后来越来越确定——你的估计值就会<b>越来越接近真实温度</b>，不确定性也会不断缩小。</p>
+<p>这就是一维静态卡尔曼滤波：真实状态是个常数，我们通过一次又一次的带噪声测量来逐步"逼近"它。</p>
+</div>
+</div>
+
+<div id="ch3-math" class="math-content">
+<div class="card">
+<h3>静态模型的数学表达</h3>
+<p>状态模型：\(x_t = x_{t-1}\)（状态不变），过程噪声为零。</p>
+<p>测量模型：\(z_t = x_t + v_t\)，其中 \(v_t \sim \mathcal{N}(0, R)\)。</p>
+<div class="eq-highlight">
+<p><b>预测步骤：</b></p>
+$$\hat{x}_{t|t-1} = \hat{x}_{t-1}, \quad P_{t|t-1} = P_{t-1}$$
+<p><b>更新步骤：</b></p>
+$$K_t = \frac{P_{t|t-1}}{P_{t|t-1} + R}$$
+$$\hat{x}_t = \hat{x}_{t|t-1} + K_t(z_t - \hat{x}_{t|t-1})$$
+$$P_t = (1 - K_t) P_{t|t-1}$$
+</div>
+<p>注意 \(K_t\) 随时间递减：随着测量次数增加，\(P_t\) 越来越小，滤波器越来越"自信"，新测量的权重越来越低。</p>
+</div>
+</div>
+
+<canvas id="canvas-static1d" width="800" height="380"></canvas>
+<div class="legend">
+  <div class="legend-item"><div class="legend-color" style="background:#999;border-top:2px dashed #999;height:0;"></div>真实值</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#e74c3c;"></div>测量值</div>
+  <div class="legend-item"><div class="legend-color" style="background:#3498db;"></div>滤波估计</div>
+  <div class="legend-item"><div class="legend-color" style="background:rgba(52,152,219,0.2);width:20px;height:12px;"></div>±2σ 置信区间</div>
+</div>
+<div class="controls">
+  <button onclick="static1dSim.play()">播放</button>
+  <button class="secondary" onclick="static1dSim.pause()">暂停</button>
+  <button class="secondary" onclick="static1dSim.step()">单步</button>
+  <button class="secondary" onclick="static1dSim.reset()">重置</button>
+  <div class="slider-group">
+    <label>R</label>
+    <input type="range" id="s1d-R" min="0.5" max="20" value="4" step="0.5">
+    <div class="val" id="s1d-R-val">4.0</div>
+  </div>
+</div>
+<div class="info-panel" id="static1d-info"></div>
+</section>
+
+<!-- ==================== 第4章：一维动态 ==================== -->
+<section id="sec-dynamic1d">
+<h1>第四章：一维动态卡尔曼滤波——运动的小车</h1>
+
+<div class="mode-toggle" id="toggle-ch4">
+  <button class="active" onclick="setMode('ch4','intuitive')">直观模式</button>
+  <button onclick="setMode('ch4','math')">数学模式</button>
+</div>
+
+<div id="ch4-intuitive" class="intuitive-content visible">
+<div class="card">
+<h3>追踪一辆玩具车</h3>
+<p>现在情况更有趣了——你要追踪的不再是一个固定值，而是一辆<b>匀速运动的小车</b>。小车大致匀速行驶，但会受到风、路面等随机干扰（这叫做<b>过程噪声 Q</b>）。</p>
+<p>你用一个不太精确的传感器来测量小车的位置（测量噪声为 <b>R</b>）。卡尔曼滤波器需要同时估计小车的<b>位置和速度</b>两个量——状态向量变成了二维的。</p>
+<p>下面的演示中，你可以拖动滑块实时调整 Q 和 R，观察它们如何影响滤波效果：</p>
+<ul style="margin:8px 0 0 20px;">
+  <li><b>增大 Q（过程噪声）</b>：滤波器认为运动模型不可靠，更倾向于相信测量值 → 估计曲线更贴近测量值</li>
+  <li><b>增大 R（测量噪声）</b>：滤波器认为测量不可靠，更倾向于相信预测 → 估计曲线更平滑</li>
+</ul>
+</div>
+</div>
+
+<div id="ch4-math" class="math-content">
+<div class="card">
+<h3>动态模型的数学表达</h3>
+<p>状态向量：\(\mathbf{x} = \begin{bmatrix} p \\ v \end{bmatrix}\)（位置和速度）</p>
+<p>状态转移方程（匀速模型，时间步 \(\Delta t = 1\)）：</p>
+<div class="eq-highlight">
+$$\mathbf{x}_t = \begin{bmatrix} 1 & 1 \\ 0 & 1 \end{bmatrix} \mathbf{x}_{t-1} + \mathbf{w}_t, \quad \mathbf{w}_t \sim \mathcal{N}(\mathbf{0}, \mathbf{Q})$$
+</div>
+<p>测量方程（只测量位置）：</p>
+<div class="eq-highlight">
+$$z_t = \begin{bmatrix} 1 & 0 \end{bmatrix} \mathbf{x}_t + v_t, \quad v_t \sim \mathcal{N}(0, R)$$
+</div>
+<p>其中过程噪声协方差矩阵：</p>
+<div class="eq-highlight">
+$$\mathbf{Q} = q \begin{bmatrix} \frac{1}{4} & \frac{1}{2} \\ \frac{1}{2} & 1 \end{bmatrix}$$
+</div>
+<p>这是基于连续白噪声加速度模型离散化的结果（\(\Delta t = 1\)），其中 \(q\) 是过程噪声强度参数。</p>
+</div>
+</div>
+
+<canvas id="canvas-dynamic1d" width="800" height="380"></canvas>
+<div class="legend">
+  <div class="legend-item"><div class="legend-color" style="background:#999;border-top:2px dashed #999;height:0;"></div>真实轨迹</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#e74c3c;"></div>测量值</div>
+  <div class="legend-item"><div class="legend-color" style="background:#3498db;"></div>滤波估计</div>
+  <div class="legend-item"><div class="legend-color" style="background:rgba(52,152,219,0.2);width:20px;height:12px;"></div>±2σ 置信区间</div>
+</div>
+<div class="controls">
+  <button onclick="dynamic1dSim.play()">播放</button>
+  <button class="secondary" onclick="dynamic1dSim.pause()">暂停</button>
+  <button class="secondary" onclick="dynamic1dSim.step()">单步</button>
+  <button class="secondary" onclick="dynamic1dSim.reset()">重置</button>
+  <div class="slider-group">
+    <label>Q</label>
+    <input type="range" id="d1d-Q" min="0.01" max="5" value="0.5" step="0.01">
+    <div class="val" id="d1d-Q-val">0.50</div>
+  </div>
+  <div class="slider-group">
+    <label>R</label>
+    <input type="range" id="d1d-R" min="0.5" max="30" value="8" step="0.5">
+    <div class="val" id="d1d-R-val">8.0</div>
+  </div>
+</div>
+<div class="info-panel" id="dynamic1d-info"></div>
+</section>
+
+<!-- ==================== 第5章：矩阵形式 ==================== -->
+<section id="sec-matrix">
+<h1>第五章：矩阵形式的卡尔曼滤波</h1>
+
+<div class="mode-toggle" id="toggle-ch5">
+  <button class="active" onclick="setMode('ch5','intuitive')">直观模式</button>
+  <button onclick="setMode('ch5','math')">数学模式</button>
+</div>
+
+<div id="ch5-intuitive" class="intuitive-content visible">
+<div class="card">
+<h3>从一维到多维</h3>
+<p>前面的章节中，我们的状态要么是一个数（温度），要么是两个数（位置 + 速度）。在真实工程中，状态可能包含更多维度：位置(x,y,z)、速度、加速度、旋转角……</p>
+<p>卡尔曼滤波的美妙之处在于：无论多少维，核心的"预测-更新"思想完全不变。只不过，标量运算变成了<b>矩阵运算</b>，方差变成了<b>协方差矩阵</b>，卡尔曼增益变成了一个矩阵。</p>
+<p>下面的2D目标跟踪演示中：<b>移动鼠标</b>来改变目标的真实位置。滤波器会实时追踪你的鼠标，同时显示一个代表不确定性的<b>协方差椭圆</b>。当你移动快时，椭圆会变大（不确定性增加）；当你停下时，椭圆会缩小。</p>
+</div>
+</div>
+
+<div id="ch5-math" class="math-content">
+<div class="card">
+<h3>卡尔曼滤波的五个核心方程</h3>
+<p><b>预测步骤（Predict）：</b></p>
+<div class="eq-highlight">
+$$\hat{\mathbf{x}}_{t|t-1} = \mathbf{F}\hat{\mathbf{x}}_{t-1} + \mathbf{B}\mathbf{u}_t$$
+$$\mathbf{P}_{t|t-1} = \mathbf{F}\mathbf{P}_{t-1}\mathbf{F}^T + \mathbf{Q}$$
+</div>
+<p><b>更新步骤（Update）：</b></p>
+<div class="eq-highlight">
+$$\mathbf{K}_t = \mathbf{P}_{t|t-1}\mathbf{H}^T(\mathbf{H}\mathbf{P}_{t|t-1}\mathbf{H}^T + \mathbf{R})^{-1}$$
+$$\hat{\mathbf{x}}_t = \hat{\mathbf{x}}_{t|t-1} + \mathbf{K}_t(\mathbf{z}_t - \mathbf{H}\hat{\mathbf{x}}_{t|t-1})$$
+$$\mathbf{P}_t = (\mathbf{I} - \mathbf{K}_t\mathbf{H})\mathbf{P}_{t|t-1}$$
+</div>
+<p>其中：</p>
+<ul style="margin-left:20px;">
+  <li>\(\mathbf{F}\)：状态转移矩阵</li>
+  <li>\(\mathbf{B}\)：控制输入矩阵，\(\mathbf{u}\)：控制输入</li>
+  <li>\(\mathbf{Q}\)：过程噪声协方差</li>
+  <li>\(\mathbf{H}\)：观测矩阵</li>
+  <li>\(\mathbf{R}\)：测量噪声协方差</li>
+  <li>\(\mathbf{K}\)：卡尔曼增益矩阵</li>
+  <li>\(\mathbf{P}\)：估计误差协方差</li>
+</ul>
+</div>
+</div>
+
+<canvas id="canvas-2d" width="800" height="500"></canvas>
+<div class="legend">
+  <div class="legend-item"><div class="legend-color" style="background:#999;border-top:2px dashed #999;height:0;"></div>真实轨迹</div>
+  <div class="legend-item"><span style="color:#e74c3c;font-weight:bold;">✕</span> 测量点</div>
+  <div class="legend-item"><div class="legend-color" style="background:#3498db;"></div>滤波估计</div>
+  <div class="legend-item"><div style="width:16px;height:12px;border:2px solid rgba(52,152,219,0.5);border-radius:50%;"></div>2σ 协方差椭圆</div>
+</div>
+<div class="controls">
+  <button onclick="sim2d.play()">播放</button>
+  <button class="secondary" onclick="sim2d.pause()">暂停</button>
+  <button class="secondary" onclick="sim2d.reset()">重置</button>
+  <div class="slider-group">
+    <label>Q</label>
+    <input type="range" id="m2d-Q" min="0.01" max="5" value="1" step="0.01">
+    <div class="val" id="m2d-Q-val">1.00</div>
+  </div>
+  <div class="slider-group">
+    <label>R</label>
+    <input type="range" id="m2d-R" min="1" max="80" value="20" step="1">
+    <div class="val" id="m2d-R-val">20</div>
+  </div>
+</div>
+<div class="info-panel" id="matrix2d-info"></div>
+<p style="color:#888;font-size:0.85em;">提示：在画布上移动鼠标来控制目标的真实位置。</p>
+</section>
+
+<!-- ==================== 第6章：实战应用 ==================== -->
+<section id="sec-applications">
+<h1>第六章：实战应用</h1>
+
+<h2>示例 1：GPS + IMU 融合——估计下落物体</h2>
+
+<div class="card">
+<p>一个物体从高处自由下落。我们有两个传感器：</p>
+<ul style="margin-left:20px;">
+  <li><b>GPS</b>：提供位置测量，但更新慢（每隔几步更新一次）、噪声大</li>
+  <li><b>IMU（惯性测量单元）</b>：可以测量加速度，用于预测运动，但会漂移</li>
+</ul>
+<p>卡尔曼滤波器融合两者，得到比纯 GPS 更平滑、更准确的轨迹。</p>
+</div>
+
+<canvas id="canvas-gps" width="800" height="380"></canvas>
+<div class="legend">
+  <div class="legend-item"><div class="legend-color" style="background:#999;border-top:2px dashed #999;height:0;"></div>真实轨迹</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#e74c3c;"></div>GPS 测量</div>
+  <div class="legend-item"><div class="legend-color" style="background:#e67e22;"></div>纯 GPS 估计</div>
+  <div class="legend-item"><div class="legend-color" style="background:#3498db;"></div>卡尔曼融合</div>
+</div>
+<div class="controls">
+  <button onclick="gpsSim.play()">播放</button>
+  <button class="secondary" onclick="gpsSim.pause()">暂停</button>
+  <button class="secondary" onclick="gpsSim.step()">单步</button>
+  <button class="secondary" onclick="gpsSim.reset()">重置</button>
+  <div class="slider-group">
+    <label>GPS噪声</label>
+    <input type="range" id="gps-R" min="5" max="60" value="25" step="1">
+    <div class="val" id="gps-R-val">25</div>
+  </div>
+</div>
+<div class="info-panel" id="gps-info"></div>
+
+<h2>示例 2：雷达目标跟踪</h2>
+
+<div class="card">
+<p>雷达每个扫描周期返回目标的位置估计，但包含较大的测量噪声。目标在做匀速运动（或缓慢机动）。卡尔曼滤波器可以<b>平滑噪声轨迹</b>，输出干净、连续的航迹。</p>
+</div>
+
+<canvas id="canvas-radar" width="800" height="380"></canvas>
+<div class="legend">
+  <div class="legend-item"><div class="legend-color" style="background:#999;border-top:2px dashed #999;height:0;"></div>真实轨迹</div>
+  <div class="legend-item"><span style="color:#e74c3c;font-weight:bold;">✕</span> 雷达测量</div>
+  <div class="legend-item"><div class="legend-color" style="background:#3498db;"></div>滤波航迹</div>
+</div>
+<div class="controls">
+  <button onclick="radarSim.play()">播放</button>
+  <button class="secondary" onclick="radarSim.pause()">暂停</button>
+  <button class="secondary" onclick="radarSim.reset()">重置</button>
+  <div class="slider-group">
+    <label>测量噪声</label>
+    <input type="range" id="radar-R" min="5" max="60" value="20" step="1">
+    <div class="val" id="radar-R-val">20</div>
+  </div>
+</div>
+</section>
+
+<!-- ==================== 第7章：EKF/UKF ==================== -->
+<section id="sec-ekf">
+<h1>第七章：扩展卡尔曼滤波与无迹卡尔曼滤波</h1>
+
+<div class="mode-toggle" id="toggle-ch7">
+  <button class="active" onclick="setMode('ch7','intuitive')">直观模式</button>
+  <button onclick="setMode('ch7','math')">数学模式</button>
+</div>
+
+<div id="ch7-intuitive" class="intuitive-content visible">
+<div class="card">
+<h3>当世界不再是直线</h3>
+<p>标准卡尔曼滤波有一个假设：状态转移和观测模型都是<b>线性的</b>。但现实世界充满了非线性：</p>
+<ul style="margin-left:20px;">
+  <li>雷达给出的是<b>距离和角度</b>，不是直接的 x,y 坐标</li>
+  <li>飞行器的运动方程涉及三角函数</li>
+  <li>GPS 测量涉及非线性几何关系</li>
+</ul>
+<p>怎么办？两种经典方案：</p>
+<p><b>EKF（扩展卡尔曼滤波）</b>：在当前估计点处对非线性函数做<b>一阶泰勒展开（线性化）</b>，然后按线性卡尔曼滤波处理。简单高效，但在高度非线性情况下近似误差可能较大。</p>
+<p><b>UKF（无迹卡尔曼滤波）</b>：不做线性化，而是选取一组<b>代表性的"sigma 点"</b>，将它们通过非线性函数变换，再从变换后的点恢复出均值和协方差。通常比 EKF 更准确，尤其是非线性较强时。</p>
+</div>
+</div>
+
+<div id="ch7-math" class="math-content">
+<div class="card">
+<h3>EKF 的数学框架</h3>
+<p>非线性系统模型：</p>
+<div class="eq-highlight">
+$$\mathbf{x}_t = f(\mathbf{x}_{t-1}) + \mathbf{w}_t$$
+$$\mathbf{z}_t = h(\mathbf{x}_t) + \mathbf{v}_t$$
+</div>
+<p>EKF 在预测步骤中使用雅可比矩阵代替线性矩阵：</p>
+<div class="eq-highlight">
+$$\mathbf{F}_t = \frac{\partial f}{\partial \mathbf{x}}\bigg|_{\hat{\mathbf{x}}_{t-1}}, \quad \mathbf{H}_t = \frac{\partial h}{\partial \mathbf{x}}\bigg|_{\hat{\mathbf{x}}_{t|t-1}}$$
+</div>
+<p>其余方程形式与标准卡尔曼滤波相同，只是用 \(f(\cdot)\) 和 \(h(\cdot)\) 代替矩阵乘法来计算预测值和预期观测。</p>
+</div>
+</div>
+
+<div class="card">
+<h3>交互演示：一维非线性观测</h3>
+<p>考虑一个简单的非线性测量场景：真实状态 \(x\) 通过非线性函数 \(z = x^2 / 10\) 被观测到。EKF 在当前估计点处做线性化（切线），用切线来近似。下面的演示对比了 EKF 的线性近似与真实非线性映射的差异。</p>
+</div>
+
+<canvas id="canvas-ekf" width="800" height="380"></canvas>
+<div class="legend">
+  <div class="legend-item"><div class="legend-color" style="background:#3498db;"></div>非线性函数 h(x) = x²/10</div>
+  <div class="legend-item"><div class="legend-color" style="background:#e74c3c;"></div>EKF 线性化近似（切线）</div>
+  <div class="legend-item"><div class="legend-color" style="background:rgba(52,152,219,0.2);width:20px;height:12px;"></div>真实后验分布</div>
+  <div class="legend-item"><div class="legend-color" style="background:rgba(231,76,60,0.2);width:20px;height:12px;"></div>EKF 近似后验</div>
+</div>
+<div class="controls">
+  <div class="slider-group">
+    <label>状态 x₀</label>
+    <input type="range" id="ekf-x0" min="-10" max="15" value="5" step="0.5">
+    <div class="val" id="ekf-x0-val">5.0</div>
+  </div>
+  <div class="slider-group">
+    <label>不确定性 σ</label>
+    <input type="range" id="ekf-sig" min="0.5" max="5" value="2" step="0.25">
+    <div class="val" id="ekf-sig-val">2.0</div>
+  </div>
+</div>
+</section>
+
+<!-- ==================== 第8章：代码详解 ==================== -->
+<section id="sec-code">
+<h1>第八章：代码详解与复用</h1>
+
+<div class="card">
+<h3>通用 KalmanFilter 类</h3>
+<p>以下是一个完整的、支持任意维度的卡尔曼滤波器 JavaScript 实现。你可以直接复制到自己的项目中使用。</p>
+</div>
+
+<pre id="code-block">
+<span class="cm">/**
+ * 通用卡尔曼滤波器
+ * 支持任意维度的状态空间
+ *
+ * 使用示例（一维静态估计）:
+ *   const kf = new KalmanFilter({
+ *     x: [[0]],           // 初始状态估计
+ *     P: [[100]],         // 初始协方差（较大值表示不确定）
+ *   });
+ *   kf.predict([[1]], [[0.01]]);  // F=1, Q=0.01
+ *   kf.update([[measurement]], [[1]], [[4]]); // z, H, R
+ */</span>
+<span class="kw">class</span> <span class="fn">KalmanFilter</span> {
+  <span class="cm">/** @param {{ x: number[][], P: number[][] }} opts */</span>
+  <span class="fn">constructor</span>({ x, P }) {
+    <span class="kw">this</span>.x = x;  <span class="cm">// 状态向量 (n×1 矩阵)</span>
+    <span class="kw">this</span>.P = P;  <span class="cm">// 协方差矩阵 (n×n)</span>
+    <span class="kw">this</span>.n = x.length; <span class="cm">// 状态维度</span>
+  }
+
+  <span class="cm">/**
+   * 预测步骤
+   * @param {number[][]} F 状态转移矩阵 (n×n)
+   * @param {number[][]} Q 过程噪声协方差 (n×n)
+   * @param {number[][]} [B] 控制输入矩阵 (n×m)，可选
+   * @param {number[][]} [u] 控制输入 (m×1)，可选
+   */</span>
+  <span class="fn">predict</span>(F, Q, B, u) {
+    <span class="cm">// x = F * x + B * u</span>
+    <span class="kw">this</span>.x = Mat.mul(F, <span class="kw">this</span>.x);
+    <span class="kw">if</span> (B && u) {
+      <span class="kw">this</span>.x = Mat.add(<span class="kw">this</span>.x, Mat.mul(B, u));
+    }
+    <span class="cm">// P = F * P * F^T + Q</span>
+    <span class="kw">this</span>.P = Mat.add(
+      Mat.mul(Mat.mul(F, <span class="kw">this</span>.P), Mat.transpose(F)),
+      Q
+    );
+  }
+
+  <span class="cm">/**
+   * 更新步骤
+   * @param {number[][]} z 测量向量 (m×1)
+   * @param {number[][]} H 观测矩阵 (m×n)
+   * @param {number[][]} R 测量噪声协方差 (m×m)
+   */</span>
+  <span class="fn">update</span>(z, H, R) {
+    <span class="cm">// 新息（残差）: y = z - H * x</span>
+    <span class="kw">const</span> y = Mat.sub(z, Mat.mul(H, <span class="kw">this</span>.x));
+    <span class="cm">// 新息协方差: S = H * P * H^T + R</span>
+    <span class="kw">const</span> S = Mat.add(
+      Mat.mul(Mat.mul(H, <span class="kw">this</span>.P), Mat.transpose(H)),
+      R
+    );
+    <span class="cm">// 卡尔曼增益: K = P * H^T * S^(-1)</span>
+    <span class="kw">const</span> K = Mat.mul(
+      Mat.mul(<span class="kw">this</span>.P, Mat.transpose(H)),
+      Mat.inv(S)
+    );
+    <span class="cm">// 更新状态: x = x + K * y</span>
+    <span class="kw">this</span>.x = Mat.add(<span class="kw">this</span>.x, Mat.mul(K, y));
+    <span class="cm">// 更新协方差: P = (I - K * H) * P</span>
+    <span class="kw">const</span> I = Mat.identity(<span class="kw">this</span>.n);
+    <span class="kw">this</span>.P = Mat.mul(Mat.sub(I, Mat.mul(K, H)), <span class="kw">this</span>.P);
+    <span class="kw">return</span> K;
+  }
+}
+</pre>
+
+<details class="collapsible">
+<summary>展开查看：矩阵运算工具库 Mat</summary>
+<div class="detail-content">
+<pre>
+<span class="kw">const</span> Mat = {
+  <span class="cm">// 矩阵加法</span>
+  <span class="fn">add</span>(A, B) {
+    <span class="kw">return</span> A.map((row, i) => row.map((v, j) => v + B[i][j]));
+  },
+  <span class="cm">// 矩阵减法</span>
+  <span class="fn">sub</span>(A, B) {
+    <span class="kw">return</span> A.map((row, i) => row.map((v, j) => v - B[i][j]));
+  },
+  <span class="cm">// 矩阵乘法</span>
+  <span class="fn">mul</span>(A, B) {
+    <span class="kw">const</span> rows = A.length, cols = B[<span class="num">0</span>].length, n = B.length;
+    <span class="kw">const</span> C = Array.from({ length: rows }, () => Array(cols).fill(<span class="num">0</span>));
+    <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i < rows; i++)
+      <span class="kw">for</span> (<span class="kw">let</span> j = <span class="num">0</span>; j < cols; j++)
+        <span class="kw">for</span> (<span class="kw">let</span> k = <span class="num">0</span>; k < n; k++)
+          C[i][j] += A[i][k] * B[k][j];
+    <span class="kw">return</span> C;
+  },
+  <span class="cm">// 矩阵转置</span>
+  <span class="fn">transpose</span>(A) {
+    <span class="kw">return</span> A[<span class="num">0</span>].map((_, j) => A.map(row => row[j]));
+  },
+  <span class="cm">// 单位矩阵</span>
+  <span class="fn">identity</span>(n) {
+    <span class="kw">return</span> Array.from({ length: n }, (_, i) =>
+      Array.from({ length: n }, (_, j) => (i === j ? <span class="num">1</span> : <span class="num">0</span>))
+    );
+  },
+  <span class="cm">// 标量乘矩阵</span>
+  <span class="fn">scale</span>(s, A) {
+    <span class="kw">return</span> A.map(row => row.map(v => v * s));
+  },
+  <span class="cm">// 矩阵求逆（通用，基于高斯-约旦消元法）</span>
+  <span class="fn">inv</span>(M) {
+    <span class="kw">const</span> n = M.length;
+    <span class="kw">const</span> aug = M.map((row, i) => [
+      ...row.map(v => v),
+      ...Array.from({ length: n }, (_, j) => (i === j ? <span class="num">1</span> : <span class="num">0</span>))
+    ]);
+    <span class="kw">for</span> (<span class="kw">let</span> i = <span class="num">0</span>; i < n; i++) {
+      <span class="kw">let</span> maxRow = i;
+      <span class="kw">for</span> (<span class="kw">let</span> k = i + <span class="num">1</span>; k < n; k++)
+        <span class="kw">if</span> (Math.abs(aug[k][i]) > Math.abs(aug[maxRow][i])) maxRow = k;
+      [aug[i], aug[maxRow]] = [aug[maxRow], aug[i]];
+      <span class="kw">const</span> pivot = aug[i][i] || <span class="num">1e-10</span>;
+      <span class="kw">for</span> (<span class="kw">let</span> j = <span class="num">0</span>; j < <span class="num">2</span> * n; j++) aug[i][j] /= pivot;
+      <span class="kw">for</span> (<span class="kw">let</span> k = <span class="num">0</span>; k < n; k++) {
+        <span class="kw">if</span> (k === i) <span class="kw">continue</span>;
+        <span class="kw">const</span> factor = aug[k][i];
+        <span class="kw">for</span> (<span class="kw">let</span> j = <span class="num">0</span>; j < <span class="num">2</span> * n; j++) aug[k][j] -= factor * aug[i][j];
+      }
+    }
+    <span class="kw">return</span> aug.map(row => row.slice(n));
+  }
+};
+</pre>
+</div>
+</details>
+
+<div class="card" style="margin-top:20px;">
+<h3>如何使用这个类？</h3>
+<p>下面演示如何用 KalmanFilter 类实现前面章节中的一维动态（匀速小车）滤波器：</p>
+</div>
+
+<pre>
+<span class="cm">// 初始化</span>
+<span class="kw">const</span> kf = <span class="kw">new</span> <span class="fn">KalmanFilter</span>({
+  x: [[<span class="num">0</span>], [<span class="num">1</span>]],           <span class="cm">// 初始状态 [位置=0, 速度=1]</span>
+  P: [[<span class="num">100</span>, <span class="num">0</span>], [<span class="num">0</span>, <span class="num">100</span>]]  <span class="cm">// 初始不确定性很大</span>
+});
+
+<span class="kw">const</span> dt = <span class="num">1</span>;
+<span class="kw">const</span> F = [[<span class="num">1</span>, dt], [<span class="num">0</span>, <span class="num">1</span>]];  <span class="cm">// 匀速运动模型</span>
+<span class="kw">const</span> H = [[<span class="num">1</span>, <span class="num">0</span>]];             <span class="cm">// 只观测位置</span>
+<span class="kw">const</span> q = <span class="num">0.5</span>;
+<span class="kw">const</span> Q = [[q/<span class="num">4</span>, q/<span class="num">2</span>], [q/<span class="num">2</span>, q]]; <span class="cm">// 过程噪声</span>
+<span class="kw">const</span> R = [[<span class="num">8</span>]];               <span class="cm">// 测量噪声方差</span>
+
+<span class="cm">// 每个时间步</span>
+<span class="kw">for</span> (<span class="kw">let</span> t = <span class="num">0</span>; t < <span class="num">100</span>; t++) {
+  kf.<span class="fn">predict</span>(F, Q);
+  <span class="kw">const</span> z_measured = getNewMeasurement();
+  kf.<span class="fn">update</span>([[z_measured]], H, R);
+  console.log(<span class="str">`位置估计: ${kf.x[0][0].toFixed(2)}`</span>);
+}
+</pre>
+
+<div class="highlight-box">
+<p><b>提示：</b>本教材中所有交互演示使用的都是同一个 KalmanFilter 类和 Mat 工具库。你可以右键查看此页面的源代码来参考完整实现。</p>
+</div>
+</section>
+
+</div><!-- /container -->
+
+<script>
+// ===================================================================
+//  矩阵运算工具库
+// ===================================================================
+const Mat = {
+  add(A, B) { return A.map((row, i) => row.map((v, j) => v + B[i][j])); },
+  sub(A, B) { return A.map((row, i) => row.map((v, j) => v - B[i][j])); },
+  mul(A, B) {
+    const rows = A.length, cols = B[0].length, n = B.length;
+    const C = Array.from({length: rows}, () => Array(cols).fill(0));
+    for (let i = 0; i < rows; i++)
+      for (let j = 0; j < cols; j++)
+        for (let k = 0; k < n; k++)
+          C[i][j] += A[i][k] * B[k][j];
+    return C;
+  },
+  transpose(A) { return A[0].map((_, j) => A.map(row => row[j])); },
+  identity(n) {
+    return Array.from({length: n}, (_, i) =>
+      Array.from({length: n}, (_, j) => (i === j ? 1 : 0)));
+  },
+  scale(s, A) { return A.map(row => row.map(v => v * s)); },
+  inv(M) {
+    const n = M.length;
+    const aug = M.map((row, i) => [...row.map(v => v), ...Array.from({length: n}, (_, j) => (i === j ? 1 : 0))]);
+    for (let i = 0; i < n; i++) {
+      let maxRow = i;
+      for (let k = i + 1; k < n; k++)
+        if (Math.abs(aug[k][i]) > Math.abs(aug[maxRow][i])) maxRow = k;
+      [aug[i], aug[maxRow]] = [aug[maxRow], aug[i]];
+      const pivot = aug[i][i] || 1e-10;
+      for (let j = 0; j < 2 * n; j++) aug[i][j] /= pivot;
+      for (let k = 0; k < n; k++) {
+        if (k === i) continue;
+        const factor = aug[k][i];
+        for (let j = 0; j < 2 * n; j++) aug[k][j] -= factor * aug[i][j];
+      }
+    }
+    return aug.map(row => row.slice(n));
+  }
+};
+
+// ===================================================================
+//  通用卡尔曼滤波器
+// ===================================================================
+class KalmanFilter {
+  constructor({x, P}) {
+    this.x = x;
+    this.P = P;
+    this.n = x.length;
+  }
+  predict(F, Q, B, u) {
+    this.x = Mat.mul(F, this.x);
+    if (B && u) this.x = Mat.add(this.x, Mat.mul(B, u));
+    this.P = Mat.add(Mat.mul(Mat.mul(F, this.P), Mat.transpose(F)), Q);
+  }
+  update(z, H, R) {
+    const y = Mat.sub(z, Mat.mul(H, this.x));
+    const S = Mat.add(Mat.mul(Mat.mul(H, this.P), Mat.transpose(H)), R);
+    const K = Mat.mul(Mat.mul(this.P, Mat.transpose(H)), Mat.inv(S));
+    this.x = Mat.add(this.x, Mat.mul(K, y));
+    const I = Mat.identity(this.n);
+    this.P = Mat.mul(Mat.sub(I, Mat.mul(K, H)), this.P);
+    return K;
+  }
+}
+
+// ===================================================================
+//  工具函数
+// ===================================================================
+function randn() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+}
+
+function gauss(x, mu, sigma) {
+  const s2 = sigma * sigma;
+  return Math.exp(-0.5 * (x - mu) * (x - mu) / s2) / (sigma * Math.sqrt(2 * Math.PI));
+}
+
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+// ===================================================================
+//  导航切换
+// ===================================================================
+const sections = {
+  intro: document.getElementById('sec-intro'),
+  gaussian: document.getElementById('sec-gaussian'),
+  static1d: document.getElementById('sec-static1d'),
+  dynamic1d: document.getElementById('sec-dynamic1d'),
+  matrix: document.getElementById('sec-matrix'),
+  applications: document.getElementById('sec-applications'),
+  ekf: document.getElementById('sec-ekf'),
+  code: document.getElementById('sec-code'),
+};
+
+document.querySelectorAll('nav a').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const sec = a.getAttribute('data-section');
+    Object.values(sections).forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('nav a').forEach(aa => aa.classList.remove('active'));
+    sections[sec].classList.add('active');
+    a.classList.add('active');
+    window.scrollTo(0, 0);
+  });
+});
+
+// ===================================================================
+//  模式切换
+// ===================================================================
+function setMode(chapter, mode) {
+  const container = document.getElementById('toggle-' + chapter);
+  if (!container) return;
+  container.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  if (mode === 'intuitive') container.children[0].classList.add('active');
+  else container.children[1].classList.add('active');
+
+  const intDiv = document.getElementById(chapter + '-intuitive');
+  const mathDiv = document.getElementById(chapter + '-math');
+  if (intDiv) { intDiv.classList.toggle('visible', mode === 'intuitive'); }
+  if (mathDiv) { mathDiv.classList.toggle('visible', mode === 'math'); }
+}
+
+// ===================================================================
+//  Canvas 绘图工具
+// ===================================================================
+function setupCanvas(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const w = canvas.width;
+  const h = canvas.height;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { canvas, ctx, w, h };
+}
+
+function drawAxes(ctx, margin, w, h, xLabel, yLabel) {
+  ctx.strokeStyle = '#ccc';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(margin.left, margin.top);
+  ctx.lineTo(margin.left, h - margin.bottom);
+  ctx.lineTo(w - margin.right, h - margin.bottom);
+  ctx.stroke();
+  ctx.fillStyle = '#888';
+  ctx.font = '12px sans-serif';
+  if (xLabel) ctx.fillText(xLabel, w - margin.right - 30, h - margin.bottom + 18);
+  if (yLabel) ctx.fillText(yLabel, margin.left - 10, margin.top - 6);
+}
+
+// ===================================================================
+//  第2章：高斯融合交互
+// ===================================================================
+(function() {
+  const {ctx, w, h} = setupCanvas('canvas-gaussian');
+  const margin = {top: 30, bottom: 40, left: 50, right: 30};
+  const plotW = w - margin.left - margin.right;
+  const plotH = h - margin.top - margin.bottom;
+
+  const sliders = {
+    mu1: document.getElementById('g-mu1'),
+    sig1: document.getElementById('g-sig1'),
+    mu2: document.getElementById('g-mu2'),
+    sig2: document.getElementById('g-sig2'),
+  };
+  const vals = {
+    mu1: document.getElementById('g-mu1-val'),
+    sig1: document.getElementById('g-sig1-val'),
+    mu2: document.getElementById('g-mu2-val'),
+    sig2: document.getElementById('g-sig2-val'),
+  };
+  const infoPanel = document.getElementById('gaussian-info');
+
+  function draw() {
+    const mu1 = parseFloat(sliders.mu1.value);
+    const sig1 = parseFloat(sliders.sig1.value);
+    const mu2 = parseFloat(sliders.mu2.value);
+    const sig2 = parseFloat(sliders.sig2.value);
+    vals.mu1.textContent = mu1.toFixed(1);
+    vals.sig1.textContent = sig1.toFixed(1);
+    vals.mu2.textContent = mu2.toFixed(1);
+    vals.sig2.textContent = sig2.toFixed(1);
+
+    const s1sq = sig1 * sig1, s2sq = sig2 * sig2;
+    const muF = (s2sq * mu1 + s1sq * mu2) / (s1sq + s2sq);
+    const sigFsq = (s1sq * s2sq) / (s1sq + s2sq);
+    const sigF = Math.sqrt(sigFsq);
+    const K = s1sq / (s1sq + s2sq);
+
+    infoPanel.innerHTML = `
+      <div class="info-item">融合均值 μ<sub>f</sub> = <span>${muF.toFixed(2)}</span></div>
+      <div class="info-item">融合标准差 σ<sub>f</sub> = <span>${sigF.toFixed(2)}</span></div>
+      <div class="info-item">卡尔曼增益 K = <span>${K.toFixed(3)}</span></div>
+    `;
+
+    ctx.clearRect(0, 0, w, h);
+    drawAxes(ctx, margin, w, h, '值', '概率密度');
+
+    const xMin = Math.min(mu1, mu2, muF) - 3 * Math.max(sig1, sig2);
+    const xMax = Math.max(mu1, mu2, muF) + 3 * Math.max(sig1, sig2);
+    const xRange = xMax - xMin || 1;
+
+    function toCanvasX(xVal) { return margin.left + (xVal - xMin) / xRange * plotW; }
+
+    const ticks = 5;
+    ctx.fillStyle = '#888'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+    for (let i = 0; i <= ticks; i++) {
+      const xv = xMin + (xRange * i / ticks);
+      const cx = toCanvasX(xv);
+      ctx.fillText(xv.toFixed(0), cx, h - margin.bottom + 16);
+      ctx.strokeStyle = '#eee'; ctx.lineWidth = 0.5;
+      ctx.beginPath(); ctx.moveTo(cx, margin.top); ctx.lineTo(cx, h - margin.bottom); ctx.stroke();
+    }
+
+    let maxY = 0;
+    const steps = 300;
+    for (let i = 0; i <= steps; i++) {
+      const xv = xMin + xRange * i / steps;
+      maxY = Math.max(maxY, gauss(xv, mu1, sig1), gauss(xv, mu2, sig2), gauss(xv, muF, sigF));
+    }
+    maxY *= 1.15;
+
+    function toCanvasY(yVal) { return h - margin.bottom - (yVal / maxY) * plotH; }
+
+    function drawCurve(mu, sigma, color, alpha) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const xv = xMin + xRange * i / steps;
+        const yv = gauss(xv, mu, sigma);
+        const cx = toCanvasX(xv), cy = toCanvasY(yv);
+        if (i === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    function fillCurve(mu, sigma, color) {
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.15;
+      ctx.beginPath();
+      ctx.moveTo(toCanvasX(xMin), toCanvasY(0));
+      for (let i = 0; i <= steps; i++) {
+        const xv = xMin + xRange * i / steps;
+        ctx.lineTo(toCanvasX(xv), toCanvasY(gauss(xv, mu, sigma)));
+      }
+      ctx.lineTo(toCanvasX(xMax), toCanvasY(0));
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    fillCurve(mu1, sig1, '#e74c3c');
+    fillCurve(mu2, sig2, '#3498db');
+    fillCurve(muF, sigF, '#27ae60');
+    drawCurve(mu1, sig1, '#e74c3c', 0.8);
+    drawCurve(mu2, sig2, '#3498db', 0.8);
+    drawCurve(muF, sigF, '#27ae60', 1);
+  }
+
+  Object.values(sliders).forEach(s => s.addEventListener('input', draw));
+  draw();
+})();
+
+// ===================================================================
+//  第3章：一维静态卡尔曼滤波
+// ===================================================================
+var static1dSim = (function() {
+  const {ctx, w, h} = setupCanvas('canvas-static1d');
+  const margin = {top: 30, bottom: 40, left: 60, right: 30};
+  const plotW = w - margin.left - margin.right;
+  const plotH = h - margin.top - margin.bottom;
+  const infoPanel = document.getElementById('static1d-info');
+
+  const TRUE_VAL = 22;
+  const MAX_STEPS = 60;
+  let R = 4;
+  let data = { truths: [], measurements: [], estimates: [], upperBand: [], lowerBand: [], K: [], P: [] };
+  let step = 0;
+  let playing = false;
+  let timer = null;
+  let kf = null;
+
+  function init() {
+    R = parseFloat(document.getElementById('s1d-R').value);
+    kf = new KalmanFilter({ x: [[15]], P: [[100]] });
+    data = { truths: [], measurements: [], estimates: [], upperBand: [], lowerBand: [], K: [], P: [] };
+    step = 0;
+  }
+
+  function doStep() {
+    if (step >= MAX_STEPS) { pause(); return; }
+    R = parseFloat(document.getElementById('s1d-R').value);
+    document.getElementById('s1d-R-val').textContent = R.toFixed(1);
+
+    const z = TRUE_VAL + randn() * Math.sqrt(R);
+    kf.predict([[1]], [[0.001]]);
+    const Kval = kf.update([[z]], [[1]], [[R]]);
+
+    data.truths.push(TRUE_VAL);
+    data.measurements.push(z);
+    data.estimates.push(kf.x[0][0]);
+    const s2 = 2 * Math.sqrt(Math.max(0, kf.P[0][0]));
+    data.upperBand.push(kf.x[0][0] + s2);
+    data.lowerBand.push(kf.x[0][0] - s2);
+    data.K.push(Kval[0][0]);
+    data.P.push(kf.P[0][0]);
+    step++;
+    draw();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    drawAxes(ctx, margin, w, h, '时间步', '温度');
+
+    const n = data.truths.length;
+    if (n === 0) {
+      ctx.fillStyle = '#aaa'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('点击"播放"或"单步"开始模拟', w/2, h/2);
+      return;
+    }
+
+    const allVals = [...data.measurements, ...data.upperBand, ...data.lowerBand, TRUE_VAL];
+    const yMin = Math.min(...allVals) - 2;
+    const yMax = Math.max(...allVals) + 2;
+    const yRange = yMax - yMin || 1;
+    const xMax = Math.max(n, 10);
+
+    function tx(i) { return margin.left + (i / xMax) * plotW; }
+    function ty(v) { return margin.top + plotH - ((v - yMin) / yRange) * plotH; }
+
+    ctx.fillStyle = '#888'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+    for (let i = 0; i <= 5; i++) {
+      const v = yMin + yRange * i / 5;
+      ctx.textAlign = 'right';
+      ctx.fillText(v.toFixed(1), margin.left - 8, ty(v) + 4);
+      ctx.strokeStyle = '#f0f0f0'; ctx.lineWidth = 0.5;
+      ctx.beginPath(); ctx.moveTo(margin.left, ty(v)); ctx.lineTo(w - margin.right, ty(v)); ctx.stroke();
+    }
+    ctx.textAlign = 'center';
+    for (let i = 0; i <= xMax; i += Math.max(1, Math.floor(xMax / 6))) {
+      ctx.fillText(i, tx(i), h - margin.bottom + 16);
+    }
+
+    ctx.fillStyle = 'rgba(52,152,219,0.15)';
+    ctx.beginPath();
+    ctx.moveTo(tx(0), ty(data.upperBand[0]));
+    for (let i = 1; i < n; i++) ctx.lineTo(tx(i), ty(data.upperBand[i]));
+    for (let i = n - 1; i >= 0; i--) ctx.lineTo(tx(i), ty(data.lowerBand[i]));
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#999'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(margin.left, ty(TRUE_VAL));
+    ctx.lineTo(tx(xMax), ty(TRUE_VAL));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    data.measurements.forEach((m, i) => {
+      ctx.fillStyle = 'rgba(231,76,60,0.7)';
+      ctx.beginPath();
+      ctx.arc(tx(i), ty(m), 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.strokeStyle = '#3498db'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const cx = tx(i), cy = ty(data.estimates[i]);
+      if (i === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
+    }
+    ctx.stroke();
+
+    if (n > 0) {
+      infoPanel.innerHTML = `
+        <div class="info-item">步骤 <span>${step}</span></div>
+        <div class="info-item">估计值 <span>${data.estimates[n-1].toFixed(2)}</span></div>
+        <div class="info-item">K<sub>t</sub> = <span>${data.K[n-1].toFixed(4)}</span></div>
+        <div class="info-item">P<sub>t</sub> = <span>${data.P[n-1].toFixed(4)}</span></div>
+        <div class="info-item">真实值 = <span>${TRUE_VAL}</span></div>
+      `;
+    }
+  }
+
+  function play() { if (!playing) { playing = true; timer = setInterval(doStep, 200); } }
+  function pause() { playing = false; clearInterval(timer); }
+  function reset() { pause(); init(); draw(); infoPanel.innerHTML = ''; }
+
+  document.getElementById('s1d-R').addEventListener('input', function() {
+    document.getElementById('s1d-R-val').textContent = parseFloat(this.value).toFixed(1);
+  });
+
+  init(); draw();
+  return { play, pause, step: doStep, reset };
+})();
+
+// ===================================================================
+//  第4章：一维动态卡尔曼滤波
+// ===================================================================
+var dynamic1dSim = (function() {
+  const {ctx, w, h} = setupCanvas('canvas-dynamic1d');
+  const margin = {top: 30, bottom: 40, left: 60, right: 30};
+  const plotW = w - margin.left - margin.right;
+  const plotH = h - margin.top - margin.bottom;
+  const infoPanel = document.getElementById('dynamic1d-info');
+
+  const MAX_STEPS = 80;
+  const TRUE_VEL = 1.5;
+  let q = 0.5, R = 8;
+  let data, step, playing, timer, kf;
+  let truePos, trueVel;
+
+  function init() {
+    q = parseFloat(document.getElementById('d1d-Q').value);
+    R = parseFloat(document.getElementById('d1d-R').value);
+    truePos = 0; trueVel = TRUE_VEL;
+    kf = new KalmanFilter({ x: [[0], [0]], P: [[100, 0], [0, 100]] });
+    data = { truths: [], measurements: [], estimates: [], upperBand: [], lowerBand: [], K: [], estVel: [] };
+    step = 0;
+  }
+
+  function doStep() {
+    if (step >= MAX_STEPS) { pause(); return; }
+    q = parseFloat(document.getElementById('d1d-Q').value);
+    R = parseFloat(document.getElementById('d1d-R').value);
+    document.getElementById('d1d-Q-val').textContent = q.toFixed(2);
+    document.getElementById('d1d-R-val').textContent = R.toFixed(1);
+
+    truePos += trueVel + randn() * Math.sqrt(q) * 0.5;
+    trueVel += randn() * Math.sqrt(q) * 0.3;
+    const z = truePos + randn() * Math.sqrt(R);
+
+    const F = [[1, 1], [0, 1]];
+    const Q = [[q / 4, q / 2], [q / 2, q]];
+    const H = [[1, 0]];
+    const Rm = [[R]];
+
+    kf.predict(F, Q);
+    const Kval = kf.update([[z]], H, Rm);
+
+    data.truths.push(truePos);
+    data.measurements.push(z);
+    data.estimates.push(kf.x[0][0]);
+    data.estVel.push(kf.x[1][0]);
+    const s2 = 2 * Math.sqrt(Math.max(0, kf.P[0][0]));
+    data.upperBand.push(kf.x[0][0] + s2);
+    data.lowerBand.push(kf.x[0][0] - s2);
+    data.K.push(Kval[0][0]);
+    step++;
+    draw();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    drawAxes(ctx, margin, w, h, '时间步', '位置');
+
+    const n = data.truths.length;
+    if (n === 0) {
+      ctx.fillStyle = '#aaa'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('点击"播放"或"单步"开始模拟', w/2, h/2);
+      return;
+    }
+
+    const allVals = [...data.truths, ...data.measurements, ...data.upperBand, ...data.lowerBand];
+    const yMin = Math.min(...allVals) - 3;
+    const yMax = Math.max(...allVals) + 3;
+    const yRange = yMax - yMin || 1;
+    const xMax = Math.max(n, 10);
+
+    function tx(i) { return margin.left + (i / xMax) * plotW; }
+    function ty(v) { return margin.top + plotH - ((v - yMin) / yRange) * plotH; }
+
+    ctx.fillStyle = '#888'; ctx.font = '11px sans-serif';
+    for (let i = 0; i <= 5; i++) {
+      const v = yMin + yRange * i / 5;
+      ctx.textAlign = 'right';
+      ctx.fillText(v.toFixed(1), margin.left - 8, ty(v) + 4);
+      ctx.strokeStyle = '#f0f0f0'; ctx.lineWidth = 0.5;
+      ctx.beginPath(); ctx.moveTo(margin.left, ty(v)); ctx.lineTo(w - margin.right, ty(v)); ctx.stroke();
+    }
+    ctx.textAlign = 'center';
+    for (let i = 0; i <= xMax; i += Math.max(1, Math.floor(xMax / 6))) {
+      ctx.fillText(i, tx(i), h - margin.bottom + 16);
+    }
+
+    ctx.fillStyle = 'rgba(52,152,219,0.15)';
+    ctx.beginPath();
+    ctx.moveTo(tx(0), ty(data.upperBand[0]));
+    for (let i = 1; i < n; i++) ctx.lineTo(tx(i), ty(data.upperBand[i]));
+    for (let i = n - 1; i >= 0; i--) ctx.lineTo(tx(i), ty(data.lowerBand[i]));
+    ctx.closePath(); ctx.fill();
+
+    ctx.strokeStyle = '#999'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      if (i === 0) ctx.moveTo(tx(i), ty(data.truths[i]));
+      else ctx.lineTo(tx(i), ty(data.truths[i]));
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+
+    data.measurements.forEach((m, i) => {
+      ctx.fillStyle = 'rgba(231,76,60,0.6)';
+      ctx.beginPath(); ctx.arc(tx(i), ty(m), 3.5, 0, Math.PI * 2); ctx.fill();
+    });
+
+    ctx.strokeStyle = '#3498db'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      if (i === 0) ctx.moveTo(tx(i), ty(data.estimates[i]));
+      else ctx.lineTo(tx(i), ty(data.estimates[i]));
+    }
+    ctx.stroke();
+
+    if (n > 0) {
+      infoPanel.innerHTML = `
+        <div class="info-item">步骤 <span>${step}</span></div>
+        <div class="info-item">位置估计 <span>${data.estimates[n-1].toFixed(2)}</span></div>
+        <div class="info-item">速度估计 <span>${data.estVel[n-1].toFixed(2)}</span></div>
+        <div class="info-item">K = <span>${data.K[n-1].toFixed(4)}</span></div>
+        <div class="info-item">P₁₁ = <span>${kf.P[0][0].toFixed(3)}</span></div>
+      `;
+    }
+  }
+
+  function play() { if (!playing) { playing = true; timer = setInterval(doStep, 150); } }
+  function pause() { playing = false; clearInterval(timer); }
+  function reset() { pause(); init(); draw(); infoPanel.innerHTML = ''; }
+
+  document.getElementById('d1d-Q').addEventListener('input', function() {
+    document.getElementById('d1d-Q-val').textContent = parseFloat(this.value).toFixed(2);
+  });
+  document.getElementById('d1d-R').addEventListener('input', function() {
+    document.getElementById('d1d-R-val').textContent = parseFloat(this.value).toFixed(1);
+  });
+
+  init(); draw();
+  return { play, pause, step: doStep, reset };
+})();
+
+// ===================================================================
+//  第5章：2D 目标跟踪
+// ===================================================================
+var sim2d = (function() {
+  const {canvas, ctx, w, h} = setupCanvas('canvas-2d');
+  const infoPanel = document.getElementById('matrix2d-info');
+
+  let q = 1, R = 20;
+  let mouseX = w / 2, mouseY = h / 2;
+  let trueX = w / 2, trueY = h / 2;
+  let playing = false;
+  let animId = null;
+  let kf;
+
+  const histTrue = [];
+  const histMeas = [];
+  const histEst = [];
+  const MAX_HIST = 300;
+
+  function init() {
+    q = parseFloat(document.getElementById('m2d-Q').value);
+    R = parseFloat(document.getElementById('m2d-R').value);
+    trueX = w / 2; trueY = h / 2;
+    mouseX = w / 2; mouseY = h / 2;
+    kf = new KalmanFilter({
+      x: [[w / 2], [0], [h / 2], [0]],
+      P: [[100, 0, 0, 0], [0, 10, 0, 0], [0, 0, 100, 0], [0, 0, 0, 10]]
+    });
+    histTrue.length = 0;
+    histMeas.length = 0;
+    histEst.length = 0;
+  }
+
+  canvas.addEventListener('mousemove', function(e) {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    mouseX = (e.clientX - rect.left);
+    mouseY = (e.clientY - rect.top);
+  });
+
+  let frameCount = 0;
+
+  function tick() {
+    if (!playing) return;
+    frameCount++;
+
+    q = parseFloat(document.getElementById('m2d-Q').value);
+    R = parseFloat(document.getElementById('m2d-R').value);
+    document.getElementById('m2d-Q-val').textContent = q.toFixed(2);
+    document.getElementById('m2d-R-val').textContent = R.toString();
+
+    trueX += (mouseX - trueX) * 0.08 + randn() * 0.5;
+    trueY += (mouseY - trueY) * 0.08 + randn() * 0.5;
+    trueX = clamp(trueX, 20, w - 20);
+    trueY = clamp(trueY, 20, h - 20);
+
+    if (frameCount % 3 === 0) {
+      const dt = 1;
+      const F = [[1, dt, 0, 0], [0, 1, 0, 0], [0, 0, 1, dt], [0, 0, 0, 1]];
+      const Q_ = [
+        [q * 0.25, q * 0.5, 0, 0],
+        [q * 0.5, q, 0, 0],
+        [0, 0, q * 0.25, q * 0.5],
+        [0, 0, q * 0.5, q]
+      ];
+      const H = [[1, 0, 0, 0], [0, 0, 1, 0]];
+      const Rm = [[R, 0], [0, R]];
+
+      const zx = trueX + randn() * Math.sqrt(R);
+      const zy = trueY + randn() * Math.sqrt(R);
+
+      kf.predict(F, Q_);
+      kf.update([[zx], [zy]], H, Rm);
+
+      if (histTrue.length > MAX_HIST) { histTrue.shift(); histMeas.shift(); histEst.shift(); }
+      histTrue.push([trueX, trueY]);
+      histMeas.push([zx, zy]);
+      histEst.push([kf.x[0][0], kf.x[2][0]]);
+    }
+
+    draw();
+    animId = requestAnimationFrame(tick);
+  }
+
+  function drawEllipse(cx, cy, P, scale) {
+    const a = P[0][0], b = P[0][2] || 0, d = P[2][2] || P[0][0];
+    const trace = a + d;
+    const det = a * d - b * b;
+    const disc = Math.sqrt(Math.max(0, trace * trace / 4 - det));
+    const l1 = Math.max(0.1, trace / 2 + disc);
+    const l2 = Math.max(0.1, trace / 2 - disc);
+    let angle = 0;
+    if (Math.abs(b) > 1e-8) angle = Math.atan2(l1 - a, b);
+
+    const rx = Math.sqrt(l1) * scale;
+    const ry = Math.sqrt(l2) * scale;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, Math.min(rx, 200), Math.min(ry, 200), 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(52,152,219,0.15)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(52,152,219,0.5)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#fafbfc';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = '#eee'; ctx.lineWidth = 0.5;
+    for (let x = 0; x < w; x += 50) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 0; y < h; y += 50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+    if (histTrue.length > 1) {
+      ctx.strokeStyle = '#bbb'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      histTrue.forEach((p, i) => { if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    histMeas.forEach(p => {
+      ctx.strokeStyle = 'rgba(231,76,60,0.5)'; ctx.lineWidth = 1.5;
+      const s = 4;
+      ctx.beginPath(); ctx.moveTo(p[0]-s, p[1]-s); ctx.lineTo(p[0]+s, p[1]+s); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p[0]+s, p[1]-s); ctx.lineTo(p[0]-s, p[1]+s); ctx.stroke();
+    });
+
+    if (histEst.length > 1) {
+      ctx.strokeStyle = '#3498db'; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      histEst.forEach((p, i) => { if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
+      ctx.stroke();
+    }
+
+    if (kf && histEst.length > 0) {
+      const ex = kf.x[0][0], ey = kf.x[2][0];
+      const Psub = [[kf.P[0][0], kf.P[0][2]], [kf.P[2][0], kf.P[2][2]]];
+      drawEllipse(ex, ey, Psub, 2);
+
+      ctx.fillStyle = '#3498db';
+      ctx.beginPath(); ctx.arc(ex, ey, 5, 0, Math.PI * 2); ctx.fill();
+
+      infoPanel.innerHTML = `
+        <div class="info-item">估计位置 (<span>${ex.toFixed(1)}</span>, <span>${ey.toFixed(1)}</span>)</div>
+        <div class="info-item">估计速度 (<span>${kf.x[1][0].toFixed(2)}</span>, <span>${kf.x[3][0].toFixed(2)}</span>)</div>
+        <div class="info-item">P₁₁ = <span>${kf.P[0][0].toFixed(2)}</span></div>
+        <div class="info-item">P₃₃ = <span>${kf.P[2][2].toFixed(2)}</span></div>
+      `;
+    }
+  }
+
+  function play() { if (!playing) { playing = true; tick(); } }
+  function pause() { playing = false; if (animId) cancelAnimationFrame(animId); }
+  function reset() { pause(); init(); draw(); infoPanel.innerHTML = ''; }
+
+  document.getElementById('m2d-Q').addEventListener('input', function() {
+    document.getElementById('m2d-Q-val').textContent = parseFloat(this.value).toFixed(2);
+  });
+  document.getElementById('m2d-R').addEventListener('input', function() {
+    document.getElementById('m2d-R-val').textContent = this.value;
+  });
+
+  init(); draw();
+  return { play, pause, reset };
+})();
+
+// ===================================================================
+//  第6章：GPS + IMU 融合
+// ===================================================================
+var gpsSim = (function() {
+  const {ctx, w, h} = setupCanvas('canvas-gps');
+  const margin = {top: 30, bottom: 40, left: 60, right: 30};
+  const plotW = w - margin.left - margin.right;
+  const plotH = h - margin.top - margin.bottom;
+  const infoPanel = document.getElementById('gps-info');
+
+  const G = 9.8;
+  const DT = 0.1;
+  const MAX_STEPS = 120;
+  let Rgps = 25;
+  let data, step, playing, timer, kf;
+
+  function init() {
+    Rgps = parseFloat(document.getElementById('gps-R').value);
+    kf = new KalmanFilter({
+      x: [[100], [0]],
+      P: [[50, 0], [0, 50]]
+    });
+    data = {
+      time: [], truths: [], gps: [], kfEst: [], gpsOnly: [],
+      hasGps: []
+    };
+    step = 0;
+  }
+
+  function doStep() {
+    if (step >= MAX_STEPS) { pause(); return; }
+    Rgps = parseFloat(document.getElementById('gps-R').value);
+    document.getElementById('gps-R-val').textContent = Rgps.toString();
+
+    const t = step * DT;
+    const trueH = 100 - 0.5 * G * t * t;
+    const trueV = -G * t;
+
+    const F = [[1, DT], [0, 1]];
+    const B = [[0.5 * DT * DT], [DT]];
+    const u = [[-G]];
+    const Q = [[0.5, 0], [0, 0.5]];
+    const H = [[1, 0]];
+
+    kf.predict(F, Q, B, u);
+
+    const hasGps = step % 5 === 0;
+    if (hasGps) {
+      const zGps = trueH + randn() * Math.sqrt(Rgps);
+      kf.update([[zGps]], H, [[Rgps]]);
+      data.gps.push({t: step, val: zGps});
+      data.gpsOnly.push(zGps);
+    } else {
+      if (data.gpsOnly.length > 0) {
+        data.gpsOnly.push(data.gpsOnly[data.gpsOnly.length - 1]);
+      } else {
+        data.gpsOnly.push(100);
+      }
+    }
+
+    data.time.push(step);
+    data.truths.push(trueH);
+    data.kfEst.push(kf.x[0][0]);
+    data.hasGps.push(hasGps);
+    step++;
+    draw();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    drawAxes(ctx, margin, w, h, '时间步', '高度');
+
+    const n = data.truths.length;
+    if (n === 0) {
+      ctx.fillStyle = '#aaa'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('点击"播放"或"单步"开始模拟', w/2, h/2);
+      return;
+    }
+
+    const allVals = [...data.truths, ...data.kfEst, ...data.gps.map(g => g.val)];
+    const yMin = Math.min(...allVals) - 10;
+    const yMax = Math.max(...allVals) + 10;
+    const yRange = yMax - yMin || 1;
+    const xMax = Math.max(n, 20);
+
+    function tx(i) { return margin.left + (i / xMax) * plotW; }
+    function ty(v) { return margin.top + plotH - ((v - yMin) / yRange) * plotH; }
+
+    ctx.fillStyle = '#888'; ctx.font = '11px sans-serif';
+    for (let i = 0; i <= 5; i++) {
+      const v = yMin + yRange * i / 5;
+      ctx.textAlign = 'right';
+      ctx.fillText(v.toFixed(0), margin.left - 8, ty(v) + 4);
+      ctx.strokeStyle = '#f0f0f0'; ctx.lineWidth = 0.5;
+      ctx.beginPath(); ctx.moveTo(margin.left, ty(v)); ctx.lineTo(w - margin.right, ty(v)); ctx.stroke();
+    }
+
+    ctx.strokeStyle = '#999'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      if (i === 0) ctx.moveTo(tx(i), ty(data.truths[i]));
+      else ctx.lineTo(tx(i), ty(data.truths[i]));
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+
+    data.gps.forEach(g => {
+      ctx.fillStyle = 'rgba(231,76,60,0.7)';
+      ctx.beginPath(); ctx.arc(tx(g.t), ty(g.val), 4, 0, Math.PI * 2); ctx.fill();
+    });
+
+    ctx.strokeStyle = '#e67e22'; ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    let started = false;
+    data.gps.forEach(g => {
+      if (!started) { ctx.moveTo(tx(g.t), ty(g.val)); started = true; }
+      else ctx.lineTo(tx(g.t), ty(g.val));
+    });
+    ctx.stroke();
+
+    ctx.strokeStyle = '#3498db'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      if (i === 0) ctx.moveTo(tx(i), ty(data.kfEst[i]));
+      else ctx.lineTo(tx(i), ty(data.kfEst[i]));
+    }
+    ctx.stroke();
+
+    if (n > 0) {
+      infoPanel.innerHTML = `
+        <div class="info-item">步骤 <span>${step}</span></div>
+        <div class="info-item">真实高度 <span>${data.truths[n-1].toFixed(1)}</span></div>
+        <div class="info-item">滤波估计 <span>${data.kfEst[n-1].toFixed(1)}</span></div>
+      `;
+    }
+  }
+
+  function play() { if (!playing) { playing = true; timer = setInterval(doStep, 100); } }
+  function pause() { playing = false; clearInterval(timer); }
+  function reset() { pause(); init(); draw(); infoPanel.innerHTML = ''; }
+
+  document.getElementById('gps-R').addEventListener('input', function() {
+    document.getElementById('gps-R-val').textContent = this.value;
+  });
+
+  init(); draw();
+  return { play, pause, step: doStep, reset };
+})();
+
+// ===================================================================
+//  第6章：雷达目标跟踪
+// ===================================================================
+var radarSim = (function() {
+  const {canvas, ctx, w, h} = setupCanvas('canvas-radar');
+  const infoPanel = document.getElementById('radar-info');
+
+  let Rm = 20;
+  let playing = false, animId = null;
+  let kf, trueAngle = 0;
+  const histTrue = [], histMeas = [], histEst = [];
+  const MAX_HIST = 200;
+
+  function init() {
+    Rm = parseFloat(document.getElementById('radar-R').value);
+    trueAngle = 0;
+    kf = new KalmanFilter({
+      x: [[w/2], [2], [h/2], [0]],
+      P: [[50,0,0,0],[0,10,0,0],[0,0,50,0],[0,0,0,10]]
+    });
+    histTrue.length = 0; histMeas.length = 0; histEst.length = 0;
+  }
+
+  let fc = 0;
+  function tick() {
+    if (!playing) return;
+    fc++;
+    Rm = parseFloat(document.getElementById('radar-R').value);
+    document.getElementById('radar-R-val').textContent = Rm.toString();
+
+    trueAngle += 0.02;
+    const cx = w / 2, cy = h / 2;
+    const rx = 180, ry = 120;
+    const trueX = cx + rx * Math.cos(trueAngle) + randn() * 0.3;
+    const trueY = cy + ry * Math.sin(trueAngle * 0.7) + randn() * 0.3;
+
+    if (fc % 2 === 0) {
+      const F = [[1,1,0,0],[0,1,0,0],[0,0,1,1],[0,0,0,1]];
+      const q = 0.5;
+      const Q_ = [[q*.25,q*.5,0,0],[q*.5,q,0,0],[0,0,q*.25,q*.5],[0,0,q*.5,q]];
+      const H = [[1,0,0,0],[0,0,1,0]];
+      const Rmat = [[Rm,0],[0,Rm]];
+
+      const zx = trueX + randn() * Math.sqrt(Rm);
+      const zy = trueY + randn() * Math.sqrt(Rm);
+
+      kf.predict(F, Q_);
+      kf.update([[zx],[zy]], H, Rmat);
+
+      if (histTrue.length > MAX_HIST) { histTrue.shift(); histMeas.shift(); histEst.shift(); }
+      histTrue.push([trueX, trueY]);
+      histMeas.push([zx, zy]);
+      histEst.push([kf.x[0][0], kf.x[2][0]]);
+    }
+
+    draw();
+    animId = requestAnimationFrame(tick);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#fafbfc'; ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = '#eee'; ctx.lineWidth = 0.5;
+    for (let x = 0; x < w; x += 50) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 0; y < h; y += 50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+    if (histTrue.length > 1) {
+      ctx.strokeStyle = '#bbb'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      histTrue.forEach((p, i) => { if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+
+    histMeas.forEach(p => {
+      ctx.strokeStyle = 'rgba(231,76,60,0.4)'; ctx.lineWidth = 1.5;
+      const s = 3;
+      ctx.beginPath(); ctx.moveTo(p[0]-s, p[1]-s); ctx.lineTo(p[0]+s, p[1]+s); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p[0]+s, p[1]-s); ctx.lineTo(p[0]-s, p[1]+s); ctx.stroke();
+    });
+
+    if (histEst.length > 1) {
+      ctx.strokeStyle = '#3498db'; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      histEst.forEach((p, i) => { if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
+      ctx.stroke();
+    }
+
+    if (histEst.length > 0) {
+      const last = histEst[histEst.length - 1];
+      ctx.fillStyle = '#3498db';
+      ctx.beginPath(); ctx.arc(last[0], last[1], 5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function play() { if (!playing) { playing = true; tick(); } }
+  function pause() { playing = false; if (animId) cancelAnimationFrame(animId); }
+  function reset() { pause(); init(); draw(); }
+
+  document.getElementById('radar-R').addEventListener('input', function() {
+    document.getElementById('radar-R-val').textContent = this.value;
+  });
+
+  init(); draw();
+  return { play, pause, reset };
+})();
+
+// ===================================================================
+//  第7章：EKF 非线性演示
+// ===================================================================
+(function() {
+  const {ctx, w, h} = setupCanvas('canvas-ekf');
+  const margin = {top: 30, bottom: 40, left: 60, right: 60};
+  const plotW = w - margin.left - margin.right;
+  const plotH = h - margin.top - margin.bottom;
+
+  function hFunc(x) { return x * x / 10; }
+  function hDeriv(x) { return 2 * x / 10; }
+
+  function drawAll() {
+    const x0 = parseFloat(document.getElementById('ekf-x0').value);
+    const sig = parseFloat(document.getElementById('ekf-sig').value);
+    document.getElementById('ekf-x0-val').textContent = x0.toFixed(1);
+    document.getElementById('ekf-sig-val').textContent = sig.toFixed(2);
+
+    ctx.clearRect(0, 0, w, h);
+
+    const xMin = -12, xMax = 17, yMin = -2, yMax = 30;
+    const xRange = xMax - xMin, yRange = yMax - yMin;
+
+    function tx(v) { return margin.left + ((v - xMin) / xRange) * plotW; }
+    function ty(v) { return margin.top + plotH - ((v - yMin) / yRange) * plotH; }
+
+    drawAxes(ctx, margin, w, h, 'x', 'h(x)');
+    ctx.fillStyle = '#888'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+    for (let x = -10; x <= 15; x += 5) ctx.fillText(x, tx(x), h - margin.bottom + 16);
+    ctx.textAlign = 'right';
+    for (let y = 0; y <= 25; y += 5) {
+      ctx.fillText(y, margin.left - 8, ty(y) + 4);
+      ctx.strokeStyle = '#f0f0f0'; ctx.lineWidth = 0.5;
+      ctx.beginPath(); ctx.moveTo(margin.left, ty(y)); ctx.lineTo(w - margin.right, ty(y)); ctx.stroke();
+    }
+
+    ctx.strokeStyle = '#3498db'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = xMin; x <= xMax; x += 0.1) {
+      const y = hFunc(x);
+      if (x === xMin) ctx.moveTo(tx(x), ty(y)); else ctx.lineTo(tx(x), ty(y));
+    }
+    ctx.stroke();
+
+    const h0 = hFunc(x0);
+    const dh = hDeriv(x0);
+    ctx.strokeStyle = '#e74c3c'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    for (let x = xMin; x <= xMax; x += 0.5) {
+      const y = h0 + dh * (x - x0);
+      if (x === xMin) ctx.moveTo(tx(x), ty(y)); else ctx.lineTo(tx(x), ty(y));
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+
+    ctx.fillStyle = '#333'; ctx.beginPath();
+    ctx.arc(tx(x0), ty(h0), 5, 0, Math.PI * 2); ctx.fill();
+
+    const rightX = w - margin.right + 5;
+    const sideH = plotH;
+    const sideTop = margin.top;
+
+    const N = 2000;
+    const binCount = 60;
+    const trueBins = new Array(binCount).fill(0);
+    const ekfBins = new Array(binCount).fill(0);
+    const binMin = yMin, binMax = yMax;
+    const binSize = (binMax - binMin) / binCount;
+
+    for (let i = 0; i < N; i++) {
+      const xs = x0 + randn() * sig;
+      const trueY = hFunc(xs);
+      const ekfY = h0 + dh * (xs - x0);
+      const tb = Math.floor((trueY - binMin) / binSize);
+      const eb = Math.floor((ekfY - binMin) / binSize);
+      if (tb >= 0 && tb < binCount) trueBins[tb]++;
+      if (eb >= 0 && eb < binCount) ekfBins[eb]++;
+    }
+
+    const maxBin = Math.max(...trueBins, ...ekfBins, 1);
+    const barMaxW = 50;
+
+    for (let i = 0; i < binCount; i++) {
+      const yBot = ty(binMin + i * binSize);
+      const yTop = ty(binMin + (i + 1) * binSize);
+      const bh = Math.abs(yBot - yTop);
+
+      if (trueBins[i] > 0) {
+        ctx.fillStyle = 'rgba(52,152,219,0.3)';
+        const bw = (trueBins[i] / maxBin) * barMaxW;
+        ctx.fillRect(rightX, yTop, bw, bh);
+      }
+      if (ekfBins[i] > 0) {
+        ctx.fillStyle = 'rgba(231,76,60,0.3)';
+        const bw = (ekfBins[i] / maxBin) * barMaxW;
+        ctx.fillRect(rightX, yTop, bw, bh);
+        ctx.strokeStyle = 'rgba(231,76,60,0.5)';
+        ctx.lineWidth = 0.5;
+        ctx.strokeRect(rightX, yTop, bw, bh);
+      }
+    }
+
+    const sideBarX = margin.left - 40;
+    const inputBins = new Array(binCount).fill(0);
+    const inputBinMin = xMin, inputBinMax = xMax;
+    const inputBinSize = (inputBinMax - inputBinMin) / binCount;
+    for (let i = 0; i < N; i++) {
+      const xs = x0 + randn() * sig;
+      const tb = Math.floor((xs - inputBinMin) / inputBinSize);
+      if (tb >= 0 && tb < binCount) inputBins[tb]++;
+    }
+    const maxIBin = Math.max(...inputBins, 1);
+    ctx.fillStyle = 'rgba(100,100,100,0.2)';
+    for (let i = 0; i < binCount; i++) {
+      if (inputBins[i] > 0) {
+        const xl = tx(inputBinMin + i * inputBinSize);
+        const xr = tx(inputBinMin + (i + 1) * inputBinSize);
+        const bh = (inputBins[i] / maxIBin) * 30;
+        ctx.fillRect(xl, h - margin.bottom, xr - xl, bh);
+      }
+    }
+
+    ctx.fillStyle = '#333'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('输出分布 →', rightX, margin.top - 5);
+    ctx.fillText('↓ 输入分布', margin.left, h - margin.bottom + 35);
+  }
+
+  document.getElementById('ekf-x0').addEventListener('input', drawAll);
+  document.getElementById('ekf-sig').addEventListener('input', drawAll);
+  drawAll();
+})();
+
+// ===================================================================
+//  KaTeX 自动渲染
+// ===================================================================
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof renderMathInElement !== 'undefined') {
+    renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '\\(', right: '\\)', display: false},
+        {left: '\\[', right: '\\]', display: true}
+      ],
+      throwOnError: false
+    });
+  }
+});
+</script>
+</body>
+</html>
