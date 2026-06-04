@@ -1413,18 +1413,21 @@ var dynamic1dSim = (function() {
 var sim2d = (function() {
   const {canvas, ctx, w, h} = setupCanvas('canvas-2d');
   const infoPanel = document.getElementById('matrix2d-info');
+  canvas.style.cursor = 'crosshair';
 
   let q = 1, R = 20;
   let mouseX = w / 2, mouseY = h / 2;
+  let mouseInCanvas = false;
   let trueX = w / 2, trueY = h / 2;
   let playing = false;
-  let animId = null;
   let kf;
 
   const histTrue = [];
   const histMeas = [];
   const histEst = [];
   const MAX_HIST = 300;
+  let frameCount = 0;
+  let renderTs = 0;
 
   function init() {
     q = parseFloat(document.getElementById('m2d-Q').value);
@@ -1438,25 +1441,20 @@ var sim2d = (function() {
     histTrue.length = 0;
     histMeas.length = 0;
     histEst.length = 0;
+    frameCount = 0;
   }
 
   canvas.addEventListener('mousemove', function(e) {
     const rect = canvas.getBoundingClientRect();
-    mouseX = clamp(e.clientX - rect.left, 0, w);
-    mouseY = clamp(e.clientY - rect.top, 0, h);
-    if (!playing) {
-      trueX = mouseX;
-      trueY = mouseY;
-      draw();
-    }
+    const scaleX = w / rect.width;
+    const scaleY = h / rect.height;
+    mouseX = clamp((e.clientX - rect.left) * scaleX, 0, w);
+    mouseY = clamp((e.clientY - rect.top) * scaleY, 0, h);
+    mouseInCanvas = true;
   });
+  canvas.addEventListener('mouseleave', function() { mouseInCanvas = false; });
 
-  let frameCount = 0;
-
-  function tick() {
-    if (!playing) return;
-    frameCount++;
-
+  function simStep() {
     q = parseFloat(document.getElementById('m2d-Q').value);
     R = parseFloat(document.getElementById('m2d-R').value);
     document.getElementById('m2d-Q-val').textContent = q.toFixed(2);
@@ -1467,6 +1465,7 @@ var sim2d = (function() {
     trueX = clamp(trueX, 20, w - 20);
     trueY = clamp(trueY, 20, h - 20);
 
+    frameCount++;
     if (frameCount % 3 === 0) {
       const dt = 1;
       const F = [[1, dt, 0, 0], [0, 1, 0, 0], [0, 0, 1, dt], [0, 0, 0, 1]];
@@ -1490,9 +1489,6 @@ var sim2d = (function() {
       histMeas.push([zx, zy]);
       histEst.push([kf.x[0][0], kf.x[2][0]]);
     }
-
-    draw();
-    animId = requestAnimationFrame(tick);
   }
 
   function drawEllipse(cx, cy, P2x2, scale) {
@@ -1522,37 +1518,87 @@ var sim2d = (function() {
     ctx.restore();
   }
 
-  function draw() {
+  function drawTrueMarker(tx, ty) {
+    var pulse = (Math.sin(renderTs * 0.004) + 1) * 0.5;
+    var outerR = 14 + pulse * 4;
+
+    ctx.beginPath();
+    ctx.arc(tx, ty, outerR, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(230, 126, 34, ' + (0.25 + pulse * 0.15) + ')';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(tx, ty, 10, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(230, 126, 34, 0.35)';
+    ctx.fill();
+    ctx.strokeStyle = '#e67e22';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(tx, ty, 3, 0, Math.PI * 2);
+    ctx.fillStyle = '#d35400';
+    ctx.fill();
+
+    var crossLen = 20;
+    ctx.strokeStyle = 'rgba(211, 84, 0, 0.6)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(tx - crossLen, ty); ctx.lineTo(tx - 13, ty);
+    ctx.moveTo(tx + 13, ty); ctx.lineTo(tx + crossLen, ty);
+    ctx.moveTo(tx, ty - crossLen); ctx.lineTo(tx, ty - 13);
+    ctx.moveTo(tx, ty + 13); ctx.lineTo(tx, ty + crossLen);
+    ctx.stroke();
+
+    ctx.fillStyle = '#d35400';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText('真实位置', tx + 22, ty - 8);
+    ctx.font = '11px sans-serif';
+    ctx.fillStyle = '#888';
+    ctx.fillText('(' + Math.round(tx) + ', ' + Math.round(ty) + ')', tx + 22, ty + 8);
+  }
+
+  function draw(ts) {
+    renderTs = ts || 0;
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = '#fafbfc';
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = '#eee'; ctx.lineWidth = 0.5;
-    for (let x = 0; x < w; x += 50) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
-    for (let y = 0; y < h; y += 50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    ctx.strokeStyle = '#e8e8e8'; ctx.lineWidth = 0.5;
+    for (var gx = 0; gx < w; gx += 50) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+    for (var gy = 0; gy < h; gy += 50) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
 
-    // Mouse crosshair — always visible so user sees the canvas tracking their cursor
-    ctx.strokeStyle = 'rgba(0,0,0,0.1)'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
-    ctx.beginPath(); ctx.moveTo(mouseX, 0); ctx.lineTo(mouseX, h); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, mouseY); ctx.lineTo(w, mouseY); ctx.stroke();
-    ctx.setLineDash([]);
+    if (mouseInCanvas) {
+      ctx.strokeStyle = 'rgba(230, 126, 34, 0.3)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(mouseX, 0); ctx.lineTo(mouseX, h); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, mouseY); ctx.lineTo(w, mouseY); ctx.stroke();
+      ctx.setLineDash([]);
+    }
 
     if (histTrue.length === 0 && !playing) {
-      ctx.fillStyle = '#aaa'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('点击"播放"后，在画布上移动鼠标来控制目标位置', w / 2, h / 2 - 10);
-      // Still draw true-position marker below
+      ctx.fillStyle = '#666';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('移动鼠标控制目标 → 点击「播放」开始跟踪', w / 2, h / 2 - 30);
+      ctx.fillStyle = '#999';
+      ctx.font = '13px sans-serif';
+      ctx.fillText('滤波器将实时追踪你的鼠标，并显示协方差椭圆', w / 2, h / 2 - 6);
     }
 
     if (histTrue.length > 1) {
       ctx.strokeStyle = '#bbb'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
       ctx.beginPath();
-      histTrue.forEach((p, i) => { if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
+      histTrue.forEach(function(p, i) { if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
       ctx.stroke(); ctx.setLineDash([]);
     }
 
-    histMeas.forEach(p => {
+    histMeas.forEach(function(p) {
       ctx.strokeStyle = 'rgba(231,76,60,0.5)'; ctx.lineWidth = 1.5;
-      const s = 4;
+      var s = 4;
       ctx.beginPath(); ctx.moveTo(p[0]-s, p[1]-s); ctx.lineTo(p[0]+s, p[1]+s); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(p[0]+s, p[1]-s); ctx.lineTo(p[0]-s, p[1]+s); ctx.stroke();
     });
@@ -1560,42 +1606,55 @@ var sim2d = (function() {
     if (histEst.length > 1) {
       ctx.strokeStyle = '#3498db'; ctx.lineWidth = 2.5;
       ctx.beginPath();
-      histEst.forEach((p, i) => { if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
+      histEst.forEach(function(p, i) { if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
       ctx.stroke();
     }
 
     if (kf && histEst.length > 0) {
-      const ex = kf.x[0][0], ey = kf.x[2][0];
-      const Psub = [[kf.P[0][0], kf.P[0][2]], [kf.P[2][0], kf.P[2][2]]];
+      var ex = kf.x[0][0], ey = kf.x[2][0];
+      var Psub = [[kf.P[0][0], kf.P[0][2]], [kf.P[2][0], kf.P[2][2]]];
       drawEllipse(ex, ey, Psub, 2);
 
       ctx.fillStyle = '#3498db';
-      ctx.beginPath(); ctx.arc(ex, ey, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ex, ey, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#2980b9'; ctx.lineWidth = 2;
+      ctx.stroke();
 
-      infoPanel.innerHTML = `
-        <div class="info-item">估计位置 (<span>${ex.toFixed(1)}</span>, <span>${ey.toFixed(1)}</span>)</div>
-        <div class="info-item">估计速度 (<span>${kf.x[1][0].toFixed(2)}</span>, <span>${kf.x[3][0].toFixed(2)}</span>)</div>
-        <div class="info-item">P₁₁ = <span>${kf.P[0][0].toFixed(2)}</span></div>
-        <div class="info-item">P₃₃ = <span>${kf.P[2][2].toFixed(2)}</span></div>
-      `;
+      ctx.fillStyle = '#2c3e50'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText('滤波估计', ex + 12, ey + 4);
     }
 
-    // True position marker — gray circle with ring, always drawn so user sees what they control
-    ctx.beginPath();
-    ctx.arc(trueX, trueY, 7, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(120,120,120,0.5)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(100,100,100,0.8)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    // Small label
-    ctx.fillStyle = '#888'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText('真实位置', trueX + 12, trueY + 4);
+    drawTrueMarker(trueX, trueY);
+
+    var infoHtml =
+      '<div class="info-item">鼠标 (<span>' + Math.round(mouseX) + '</span>, <span>' + Math.round(mouseY) + '</span>)</div>' +
+      '<div class="info-item">真实位置 (<span>' + Math.round(trueX) + '</span>, <span>' + Math.round(trueY) + '</span>)</div>';
+    if (kf && histEst.length > 0) {
+      infoHtml +=
+        '<div class="info-item">估计位置 (<span>' + kf.x[0][0].toFixed(1) + '</span>, <span>' + kf.x[2][0].toFixed(1) + '</span>)</div>' +
+        '<div class="info-item">估计速度 (<span>' + kf.x[1][0].toFixed(2) + '</span>, <span>' + kf.x[3][0].toFixed(2) + '</span>)</div>' +
+        '<div class="info-item">P₁₁ = <span>' + kf.P[0][0].toFixed(2) + '</span></div>';
+    }
+    infoPanel.innerHTML = infoHtml;
   }
 
-  function play() { if (!playing) { playing = true; tick(); } }
-  function pause() { playing = false; if (animId) cancelAnimationFrame(animId); }
-  function reset() { pause(); init(); draw(); infoPanel.innerHTML = ''; }
+  function renderLoop(ts) {
+    requestAnimationFrame(renderLoop);
+    if (!document.getElementById('sec-matrix').classList.contains('active')) return;
+
+    if (!playing) {
+      trueX = mouseX;
+      trueY = mouseY;
+    } else {
+      simStep();
+    }
+
+    draw(ts);
+  }
+
+  function play() { playing = true; }
+  function pause() { playing = false; }
+  function reset() { playing = false; init(); }
 
   document.getElementById('m2d-Q').addEventListener('input', function() {
     document.getElementById('m2d-Q-val').textContent = parseFloat(this.value).toFixed(2);
@@ -1604,7 +1663,8 @@ var sim2d = (function() {
     document.getElementById('m2d-R-val').textContent = this.value;
   });
 
-  init(); draw();
+  init();
+  requestAnimationFrame(renderLoop);
   return { play, pause, reset };
 })();
 
